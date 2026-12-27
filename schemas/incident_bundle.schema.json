@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/incidentlens/incident-bundle.schema.json",
+  "title": "IncidentLens incident bundle",
+  "type": "object",
+  "required": ["incident_id", "service", "started_at"],
+  "properties": {
+    "incident_id": {"type": "string", "minLength": 1},
+    "service": {"type": "string", "minLength": 1},
+    "started_at": {"type": "string", "format": "date-time"},
+    "context": {"type": "object"},
+    "logs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "level", "message", "source"],
+        "properties": {
+          "timestamp": {"type": "string", "format": "date-time"},
+          "level": {"type": "string", "minLength": 1},
+          "message": {"type": "string", "minLength": 1},
+          "source": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "name", "value"],
+        "properties": {
+          "timestamp": {"type": "string", "format": "date-time"},
+          "name": {"type": "string", "minLength": 1},
+          "value": {"type": "number"},
+          "window": {"type": "string", "enum": ["baseline", "incident"]},
+          "labels": {"type": "object", "additionalProperties": {"type": "string"}}
+        },
+        "additionalProperties": true
+      }
+    },
+    "deployments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["timestamp", "version", "actor", "change_summary"],
+        "properties": {
+          "timestamp": {"type": "string", "format": "date-time"},
+          "version": {"type": "string", "minLength": 1},
+          "actor": {"type": "string", "minLength": 1},
+          "change_summary": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

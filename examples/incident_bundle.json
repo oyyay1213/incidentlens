@@ -1,0 +1,75 @@
+{
+  "incident_id": "inc-2026-041",
+  "service": "checkout-api",
+  "started_at": "2026-04-12T10:00:00Z",
+  "context": {
+    "region": "ap-southeast-1",
+    "customer_impact": "checkout requests intermittently fail"
+  },
+  "logs": [
+    {
+      "timestamp": "2026-04-12T10:01:12Z",
+      "level": "ERROR",
+      "message": "payment provider timeout after 3000ms",
+      "source": "payments-client"
+    },
+    {
+      "timestamp": "2026-04-12T10:02:41Z",
+      "level": "ERROR",
+      "message": "upstream reset while confirming order",
+      "source": "checkout-handler"
+    },
+    {
+      "timestamp": "2026-04-12T10:03:20Z",
+      "level": "WARN",
+      "message": "retry budget exhausted for payment provider",
+      "source": "payments-client"
+    },
+    {
+      "timestamp": "2026-04-12T10:04:03Z",
+      "level": "ERROR",
+      "message": "HTTP 503 returned to client",
+      "source": "checkout-api"
+    },
+    {
+      "timestamp": "2026-04-12T10:05:05Z",
+      "level": "INFO",
+      "message": "request completed after fallback path",
+      "source": "checkout-api"
+    }
+  ],
+  "metrics": [
+    {
+      "timestamp": "2026-04-12T09:55:00Z",
+      "name": "latency_p95",
+      "value": 210,
+      "window": "baseline"
+    },
+    {
+      "timestamp": "2026-04-12T09:55:00Z",
+      "name": "http_5xx_rate",
+      "value": 0.01,
+      "window": "baseline"
+    },
+    {
+      "timestamp": "2026-04-12T10:03:00Z",
+      "name": "latency_p95",
+      "value": 980,
+      "window": "incident"
+    },
+    {
+      "timestamp": "2026-04-12T10:03:00Z",
+      "name": "http_5xx_rate",
+      "value": 0.18,
+      "window": "incident"
+    }
+  ],
+  "deployments": [
+    {
+      "timestamp": "2026-04-12T09:52:00Z",
+      "version": "2026.04.12.3",
+      "actor": "release-bot",
+      "change_summary": "payment retry changes"
+    }
+  ]
+}
