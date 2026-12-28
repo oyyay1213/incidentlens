@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -87,15 +88,20 @@ def load_bundle(path: str | Path) -> IncidentBundle:
         raw_value = _required(item, "value", f"metrics[{index - 1}]")
         if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
             raise ValueError(f"metrics[{index - 1}].value must be numeric")
+        if not math.isfinite(float(raw_value)) or float(raw_value) < 0:
+            raise ValueError(f"metrics[{index - 1}].value must be a finite non-negative number")
         labels = item.get("labels", {})
         if not isinstance(labels, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in labels.items()):
             raise ValueError(f"metrics[{index - 1}].labels must be an object of strings")
+        window = str(item.get("window", "incident")).lower()
+        if window not in {"incident", "baseline"}:
+            raise ValueError(f"metrics[{index - 1}].window must be 'incident' or 'baseline'")
         metrics.append(MetricPoint(
             timestamp=parse_timestamp(_string(item, "timestamp", f"metrics[{index - 1}]")),
             name=_string(item, "name", f"metrics[{index - 1}]").lower(),
             value=float(raw_value),
             evidence_id=f"METRIC-{index:03d}",
-            window=str(item.get("window", "incident")).lower(),
+            window=window,
             labels=dict(labels),
         ))
 

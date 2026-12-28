@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import timedelta
 
-from .models import Deployment, Evidence, Finding, IncidentBundle, LogRecord, MetricPoint
+from .models import Evidence, Finding, IncidentBundle, MetricPoint
+
+Detector = Callable[[IncidentBundle], tuple[Finding | None, list[Evidence]]]
 
 _DEPENDENCY_TERMS = re.compile(r"timeout|timed out|connection refused|upstream reset|dns failure|503 from", re.I)
 _ERROR_TERMS = re.compile(r"\b5\d\d\b|exception|fatal|error|failed|failure", re.I)
@@ -114,11 +116,21 @@ def detect_dependency_failure(bundle: IncidentBundle) -> tuple[Finding | None, l
     ), evidence
 
 
-def run_detectors(bundle: IncidentBundle) -> tuple[tuple[Finding, ...], tuple[Evidence, ...]]:
-    detector_functions = (detect_error_spike, detect_latency_regression, detect_deployment_correlation, detect_dependency_failure)
+DEFAULT_DETECTORS: tuple[Detector, ...] = (
+    detect_error_spike,
+    detect_latency_regression,
+    detect_deployment_correlation,
+    detect_dependency_failure,
+)
+
+
+def run_detectors(
+    bundle: IncidentBundle,
+    detectors: Iterable[Detector] = DEFAULT_DETECTORS,
+) -> tuple[tuple[Finding, ...], tuple[Evidence, ...]]:
     findings: list[Finding] = []
     evidence: list[Evidence] = []
-    for detector in detector_functions:
+    for detector in detectors:
         finding, detector_evidence = detector(bundle)
         evidence.extend(detector_evidence)
         if finding:

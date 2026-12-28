@@ -46,3 +46,20 @@ class LoaderTests(unittest.TestCase):
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_bundle(path)
+
+    def test_rejects_negative_or_unknown_metric_window(self):
+        base = {
+            "incident_id": "x",
+            "service": "svc",
+            "started_at": "2026-04-12T10:00:00Z",
+        }
+        cases = [
+            {"timestamp": "2026-04-12T10:00:00Z", "name": "x", "value": -1},
+            {"timestamp": "2026-04-12T10:00:00Z", "name": "x", "value": 1, "window": "future"},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, metric in enumerate(cases):
+                path = Path(directory) / f"bad-{index}.json"
+                path.write_text(json.dumps({**base, "metrics": [metric]}), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    load_bundle(path)

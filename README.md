@@ -100,6 +100,17 @@ The full generated report is reproducible from the sample bundle. No fabricated 
 
 **Deterministic core with an extension point.** Local detectors make the project useful in an offline environment. `ModelProvider` is a small interface for teams that want to add an LLM for summarization without allowing a model to invent evidence or bypass the safety gate.
 
+Custom detectors can be injected without changing the orchestration or report format:
+
+```python
+from incidentlens import IncidentAgent
+
+agent = IncidentAgent(detectors=(detect_error_spike, detect_schema_drift))
+report = agent.analyze(bundle)
+```
+
+Each detector returns a finding and its evidence records. The safety gate still owns the deployment decision, so every detector participates in the same policy path.
+
 **Small operational surface.** The project uses the Python standard library at runtime. This keeps installation simple for a shell, CI job, or incident bot.
 
 ## Resume-ready description

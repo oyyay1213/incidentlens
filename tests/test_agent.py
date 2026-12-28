@@ -3,6 +3,7 @@ from pathlib import Path
 
 from incidentlens.agent import IncidentAgent
 from incidentlens.loader import load_bundle
+from incidentlens.models import Evidence, Finding, IncidentBundle, parse_timestamp
 from incidentlens.report import render_json, render_markdown
 
 
@@ -32,8 +33,6 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertIn("`LOG-001`", markdown)
 
     def test_empty_bundle_has_safe_no_action_decision(self):
-        from incidentlens.models import IncidentBundle, parse_timestamp
-
         bundle = IncidentBundle("empty", "catalog", parse_timestamp("2026-04-12T10:00:00Z"))
         report = IncidentAgent().analyze(bundle)
         self.assertEqual(report.decision, "NO_ACTION_REQUIRED")
@@ -43,3 +42,22 @@ class AgentIntegrationTests(unittest.TestCase):
         for finding in self.report.findings:
             self.assertGreaterEqual(finding.confidence, 0.0)
             self.assertLessEqual(finding.confidence, 1.0)
+
+    def test_custom_detector_can_be_injected(self):
+        def detect_schema_drift(bundle):
+            evidence = Evidence("CUSTOM-001", "check", "schema drift detected", "contract-test")
+            finding = Finding(
+                "F-CUSTOM-SCHEMA", "Schema drift detected", "A custom detector found a contract mismatch.",
+                "medium", 0.82, "schema_drift", (evidence.evidence_id,),
+                "Compare the producer and consumer contract versions.", "custom policy",
+            )
+            return finding, [evidence]
+
+        bundle = IncidentBundle("custom", "catalog", parse_timestamp("2026-04-12T10:00:00Z"))
+        report = IncidentAgent(detectors=(detect_schema_drift,)).analyze(bundle)
+        self.assertEqual(report.findings[0].finding_id, "F-CUSTOM-SCHEMA")
+        self.assertEqual(report.decision, "PROCEED_WITH_MONITORING")
+
+    def test_rejects_invalid_block_confidence(self):
+        with self.assertRaises(ValueError):
+            IncidentAgent(block_confidence=1.1)

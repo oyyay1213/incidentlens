@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Protocol
 
-from .detectors import run_detectors
-from .models import Action, AuditEvent, IncidentBundle, TriageReport
+from .detectors import DEFAULT_DETECTORS, Detector, run_detectors
+from .models import Action, AuditEvent, Finding, IncidentBundle, TriageReport
 
 
 class ModelProvider(Protocol):
@@ -18,13 +19,19 @@ class ModelProvider(Protocol):
 class IncidentAgent:
     """Run a deterministic, auditable incident triage plan."""
 
+    def __init__(self, detectors: Iterable[Detector] = DEFAULT_DETECTORS, block_confidence: float = 0.70) -> None:
+        if not 0.0 <= block_confidence <= 1.0:
+            raise ValueError("block_confidence must be between 0 and 1")
+        self._detectors = tuple(detectors)
+        self._block_confidence = block_confidence
+
     def analyze(self, bundle: IncidentBundle) -> TriageReport:
         audit: list[AuditEvent] = [AuditEvent("validate_input", "passed", f"{bundle.incident_id} for {bundle.service}")]
-        findings, evidence = run_detectors(bundle)
+        findings, evidence = run_detectors(bundle, self._detectors)
         audit.append(AuditEvent("collect_evidence", "passed", f"{len(evidence)} evidence records retained"))
         audit.append(AuditEvent("rank_hypotheses", "passed", f"{len(findings)} findings ranked by severity and confidence"))
 
-        high_confidence_high = [f for f in findings if f.severity in {"critical", "high"} and f.confidence >= 0.70]
+        high_confidence_high = [f for f in findings if f.severity in {"critical", "high"} and f.confidence >= self._block_confidence]
         if any(f.severity == "critical" for f in findings):
             risk, decision = "CRITICAL", "BLOCK_DEPLOYMENT"
         elif len(high_confidence_high) >= 1:
@@ -50,7 +57,7 @@ class IncidentAgent:
         )
 
     @staticmethod
-    def _actions(findings, decision: str) -> tuple[Action, ...]:
+    def _actions(findings: Iterable[Finding], decision: str) -> tuple[Action, ...]:
         actions: list[Action] = []
         if decision == "BLOCK_DEPLOYMENT":
             actions.append(Action(1, "Pause the active rollout", "Prevent additional traffic from reaching the suspected change while evidence is collected.", True))
